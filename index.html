@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17131d">
+<meta name="description" content="Samantha AI Hindi voice assistant prototype">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Samantha AI</title>
+<style>
+:root{color-scheme:dark;--bg:#17131d;--panel:#211b29;--accent:#ef8b68;--muted:#b9afc2}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at 50% 12%,#392235 0%,var(--bg) 55%);color:#fff;font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
+main{max-width:680px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{text-align:center;padding:25px 0 10px} h1{letter-spacing:.22em;font-size:25px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:7px}
+.orb-wrap{display:grid;place-items:center;padding:24px 0 14px}.orb{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:48px;color:#ffe1d2;background:radial-gradient(circle at 35% 30%,#ffbd91,#e56d62 42%,#7c3e61 75%,#34203d);box-shadow:0 0 35px #e8796b66, inset 0 0 22px #fff4;animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.045);box-shadow:0 0 55px #e8796b88,inset 0 0 22px #fff4}}
+#status{text-align:center;color:#ffe1d2;font-size:17px;min-height:28px}
+#chat{flex:1;overflow:auto;max-height:42vh;padding:12px 2px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:12px 14px;border-radius:17px;max-width:88%;line-height:1.45;white-space:pre-wrap}
+.user{align-self:flex-end;background:#75465e}.bot{align-self:flex-start;background:var(--panel);border:1px solid #493749}
+.controls{background:#211b29;border:1px solid #453447;border-radius:20px;padding:13px;margin:10px 0 18px}
+button{border:0;border-radius:14px;padding:13px 16px;font-size:15px;font-weight:650;color:#21131d;background:#f09a76;min-height:48px}
+button.secondary{background:#403347;color:#fff}button:disabled{opacity:.5}
+.row{display:flex;gap:9px}.row button{flex:1}
+input{width:100%;background:#17131d;color:white;border:1px solid #57465a;border-radius:13px;padding:14px;font-size:16px;min-width:0}
+.small{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 2px 0}
+.settings{display:none;padding:10px 0}.settings.show{display:block}
+</style>
+</head>
+<body>
+<main>
+<header><h1>SAMANTHA</h1><div class="sub">आपकी हिंदी AI साथी · मोबाइल प्रोटोटाइप</div></header>
+<div class="orb-wrap"><div class="orb">✦</div></div>
+<div id="status">नमस्ते! मैं Samantha हूँ।</div>
+<section id="chat" aria-live="polite">
+<div class="msg bot">नमस्ते! नीचे माइक्रोफोन दबाकर मुझसे हिंदी में बात कीजिए।</div>
+</section>
+<section class="controls">
+<div class="row">
+<button id="mic">🎙️ बोलें</button>
+<button id="stop" class="secondary">आवाज़ रोकें</button>
+</div>
+<div class="row" style="margin-top:9px">
+<input id="typed" placeholder="यहाँ संदेश लिखें…" autocomplete="off">
+<button id="send">भेजें</button>
+</div>
+<div class="row" style="margin-top:9px">
+<button id="settingsBtn" class="secondary">⚙️ सेटिंग</button>
+<button id="clear" class="secondary">चैट साफ़ करें</button>
+</div>
+<div class="settings" id="settings">
+<label for="voice">बोलने की आवाज़</label>
+<select id="voice" style="width:100%;padding:12px;margin:8px 0;background:#17131d;color:white;border:1px solid #57465a;border-radius:12px"></select>
+<p class="small">आवाज़ आपके Android/Chrome में उपलब्ध हिंदी Text-to-Speech voices पर निर्भर है।</p>
+</div>
+<p class="small">यह शुरुआती मोबाइल प्रोटोटाइप है। AI सर्वर अभी कनेक्ट नहीं है; इसलिए यह आपकी बात सुनकर स्थानीय डेमो जवाब देता है। माइक्रोफोन केवल बटन दबाने पर चालू होता है।</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const chat=$('chat'); let recognition=null; let voices=[];
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function loadVoices(){voices=speechSynthesis.getVoices();const sel=$('voice');sel.innerHTML='';const hi=voices.filter(v=>/^hi(-|_)?/i.test(v.lang)||/hindi/i.test(v.name));(hi.length?hi:voices).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)})}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+function speak(text){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;const chosen=voices.find(v=>v.name===$('voice').value);if(chosen)u.voice=chosen;speechSynthesis.speak(u)}
+function demoReply(text){
+ const t=text.toLowerCase();let reply='मैंने आपकी बात सुनी। मेरा ऑनलाइन AI दिमाग अभी कनेक्ट नहीं हुआ है। अगले चरण में सुरक्षित AI सेवा जोड़ेंगे।';
+ if(t.includes('नमस्ते')||t.includes('हेलो')||t.includes('hello'))reply='नमस्ते! आपसे बात करके अच्छा लगा। बताइए, आज मैं आपकी क्या मदद करूँ?';
+ else if(t.includes('नाम'))reply='मेरा नाम Samantha है। मैं आपकी हिंदी AI साथी बनने के लिए तैयार हो रही हूँ।';
+ else if(t.includes('समय')||t.includes('तारीख'))reply='आपके फोन की तारीख और समय देखने के लिए अभी अनुमति-आधारित सुविधा जोड़नी बाकी है।';
+ else if(t.includes('कैसी हो'))reply='मैं अच्छी हूँ! आप कैसे हैं?';
+ return reply;
+}
+function send(text){text=(text||'').trim();if(!text)return;add(text,'user');$('typed').value='';$('status').textContent='सोच रही हूँ…';setTimeout(()=>{const r=demoReply(text);add(r,'bot');$('status').textContent='मैं सुन रही हूँ।';speak(r)},350)}
+$('send').onclick=()=>send($('typed').value);
+$('typed').addEventListener('keydown',e=>{if(e.key==='Enter')send($('typed').value)});
+$('mic').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('status').textContent='इस ब्राउज़र में वॉइस पहचान उपलब्ध नहीं है। Chrome में खोलें।';return}
+ recognition=new SR();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+ recognition.onstart=()=>$('status').textContent='सुन रही हूँ…';
+ recognition.onerror=e=>$('status').textContent='आवाज़ पहचान समस्या: '+e.error;
+ recognition.onend=()=>{if($('status').textContent==='सुन रही हूँ…')$('status').textContent='फिर से बोलने के लिए तैयार हूँ।'};
+ recognition.onresult=e=>send(e.results[0][0].transcript);
+ try{recognition.start()}catch(e){$('status').textContent='माइक्रोफोन शुरू नहीं हुआ। दोबारा कोशिश करें।'}
+};
+$('stop').onclick=()=>{if(recognition)recognition.stop();speechSynthesis.cancel();$('status').textContent='रोक दिया गया।'};
+$('settingsBtn').onclick=()=>$('settings').classList.toggle('show');
+$('clear').onclick=()=>{chat.innerHTML='';add('चैट साफ़ कर दी गई। फिर से बात शुरू करें।','bot')};
+</script>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
+</body></html>

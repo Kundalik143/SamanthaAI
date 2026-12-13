@@ -1,0 +1,9 @@
+{
+  "name": "Samantha AI Hindi Assistant",
+  "short_name": "Samantha",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17131d",
+  "theme_color": "#17131d",
+  "lang": "hi"
+}
